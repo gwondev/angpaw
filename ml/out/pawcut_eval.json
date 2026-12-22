@@ -1,0 +1,114 @@
+{
+ "n": {
+  "oxford_test": 1200,
+  "coco_pets": 254,
+  "coco_no_pet": 500
+ },
+ "cutout": {
+  "oxford": {
+   "pawcut": {
+    "iou": 0.9593,
+    "median": 0.9848,
+    "edge": 0.9546,
+    "good": 0.9458,
+    "bad": 0.0133
+   },
+   "ellipse": {
+    "iou": 0.4428
+   },
+   "grabcut": {
+    "iou": 0.6808
+   },
+   "voc_mobilenet": {
+    "iou": 0.8249
+   },
+   "u2netp": {
+    "iou": 0.8682
+   },
+   "pawcut_same_400": 0.9606,
+   "slices": {
+    "dark pet (mean brightness < 60)": {
+     "n": 141,
+     "iou": 0.9419
+    },
+    "low contrast with background (< 15)": {
+     "n": 181,
+     "iou": 0.9516
+    },
+    "small in frame (< 12%)": {
+     "n": 305,
+     "iou": 0.9339
+    },
+    "cat": {
+     "n": 373,
+     "iou": 0.9507
+    },
+    "dog": {
+     "n": 827,
+     "iou": 0.9632
+    }
+   }
+  },
+  "coco": {
+   "pawcut": {
+    "iou": 0.807,
+    "median": 0.8498,
+    "edge": 0.6348,
+    "good": 0.4961,
+    "bad": 0.0984
+   },
+   "ellipse": {
+    "iou": 0.2855
+   },
+   "grabcut": {
+    "iou": 0.4025
+   },
+   "voc_mobilenet": {
+    "iou": 0.5441
+   },
+   "u2netp": {
+    "iou": 0.5981
+   },
+   "pawcut_same_400": 0.807,
+   "slices": {
+    "dark pet (mean brightness < 60)": {
+     "n": 72,
+     "iou": 0.8128
+    },
+    "low contrast with background (< 15)": {
+     "n": 43,
+     "iou": 0.7932
+    },
+    "small in frame (< 12%)": {
+     "n": 106,
+     "iou": 0.7646
+    },
+    "cat": {
+     "n": 143,
+     "iou": 0.8324
+    },
+    "dog": {
+     "n": 111,
+     "iou": 0.7744
+    }
+   }
+  }
+ },
+ "head": {
+  "n": 278,
+  "mean_iou": 0.7909,
+  "hit50": 0.982,
+  "rule_mean_iou": 0.4313,
+  "rule_hit50": 0.3525
+ },
+ "species": {
+  "oxford": 0.9925,
+  "coco": 0.9488
+ },
+ "is_pet": {
+  "auc": 0.9956,
+  "pets_accepted": 0.9843,
+  "no_pet_rejected": 0.964,
+  "wrong": {}
+ }
+}

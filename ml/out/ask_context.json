@@ -1,0 +1,35 @@
+{
+ "gain": {
+  "leave_one_ask_out": {
+   "ignore": 0.0,
+   "flat": 338.9,
+   "distance": 359.3
+  },
+  "leave_one_page_type_out": {
+   "ignore": 0.0,
+   "flat": 350.1,
+   "distance": 368.4
+  },
+  "leave_one_cell_out": {
+   "ignore": 0.0,
+   "flat": 352.8,
+   "distance": 368.6
+  }
+ },
+ "params": {
+  "pull": 0.16038627549078327,
+  "decay": 0.5359633634799134,
+  "dropout": 0.023643463112844036
+ },
+ "flat": {
+  "pull": 0.086119117380423,
+  "dropout": 0.009051589072923296
+ },
+ "cells_won": 14,
+ "cells": 18,
+ "adv": 15.892659275984443,
+ "adv_ci": [
+  -2.2,
+  35.0
+ ]
+}

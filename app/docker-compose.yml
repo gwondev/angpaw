@@ -1,0 +1,6 @@
+services:
+  angpaw:
+    build: .
+    restart: unless-stopped
+    ports: ["8787:8787"]
+    volumes: ["./data:/data"]

@@ -1,0 +1,42 @@
+{
+ "oxford": {
+  "cats": 1183,
+  "dogs": 2486,
+  "cutoff 0.5": {
+   "dogs_let_through": 0.0028,
+   "cats_refused": 0.0076
+  },
+  "cutoff 0.3": {
+   "dogs_let_through": 0.0008,
+   "cats_refused": 0.0152
+  },
+  "cutoff 0.2": {
+   "dogs_let_through": 0.0004,
+   "cats_refused": 0.0178
+  },
+  "cutoff 0.1": {
+   "dogs_let_through": 0.0004,
+   "cats_refused": 0.027
+  }
+ },
+ "coco": {
+  "cats": 143,
+  "dogs": 111,
+  "cutoff 0.5": {
+   "dogs_let_through": 0.045,
+   "cats_refused": 0.0559
+  },
+  "cutoff 0.3": {
+   "dogs_let_through": 0.009,
+   "cats_refused": 0.0909
+  },
+  "cutoff 0.2": {
+   "dogs_let_through": 0.009,
+   "cats_refused": 0.1119
+  },
+  "cutoff 0.1": {
+   "dogs_let_through": 0.009,
+   "cats_refused": 0.1399
+  }
+ }
+}

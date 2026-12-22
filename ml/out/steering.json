@@ -1,0 +1,125 @@
+{
+ "baseline=flat allowance=0.9 helpers=0": {
+  "caught": null,
+  "dropOpensToCatch": null,
+  "honestHeldPct": 0.04,
+  "helperMoneySteered": null
+ },
+ "baseline=flat allowance=0.9 helpers=0.1": {
+  "caught": 0,
+  "dropOpensToCatch": null,
+  "honestHeldPct": 0,
+  "helperMoneySteered": 0.097
+ },
+ "baseline=flat allowance=0.9 helpers=0.2": {
+  "caught": 0,
+  "dropOpensToCatch": null,
+  "honestHeldPct": 0.04,
+  "helperMoneySteered": 0.099
+ },
+ "baseline=flat allowance=0.9 helpers=0.4": {
+  "caught": 0.23,
+  "dropOpensToCatch": 1400,
+  "honestHeldPct": 0.04,
+  "helperMoneySteered": 0.103
+ },
+ "baseline=everything allowance=0.25 helpers=0": {
+  "caught": null,
+  "dropOpensToCatch": null,
+  "honestHeldPct": 0,
+  "helperMoneySteered": null
+ },
+ "baseline=everything allowance=0.25 helpers=0.1": {
+  "caught": 0,
+  "dropOpensToCatch": null,
+  "honestHeldPct": 0,
+  "helperMoneySteered": 0.097
+ },
+ "baseline=everything allowance=0.25 helpers=0.2": {
+  "caught": 0.03,
+  "dropOpensToCatch": 2900,
+  "honestHeldPct": 0,
+  "helperMoneySteered": 0.099
+ },
+ "baseline=everything allowance=0.25 helpers=0.4": {
+  "caught": 0.88,
+  "dropOpensToCatch": 1800,
+  "honestHeldPct": 0,
+  "helperMoneySteered": 0.103
+ },
+ "baseline=family allowance=0.15 helpers=0": {
+  "caught": null,
+  "dropOpensToCatch": null,
+  "honestHeldPct": 0.13,
+  "helperMoneySteered": null
+ },
+ "baseline=family allowance=0.15 helpers=0.1": {
+  "caught": 0.09,
+  "dropOpensToCatch": 1000,
+  "honestHeldPct": 0.13,
+  "helperMoneySteered": 0.097
+ },
+ "baseline=family allowance=0.15 helpers=0.2": {
+  "caught": 0.61,
+  "dropOpensToCatch": 1700,
+  "honestHeldPct": 0.13,
+  "helperMoneySteered": 0.099
+ },
+ "baseline=family allowance=0.15 helpers=0.4": {
+  "caught": 1,
+  "dropOpensToCatch": 500,
+  "honestHeldPct": 0,
+  "helperMoneySteered": 0.103
+ },
+ "baseline=family allowance=0.25 helpers=0": {
+  "caught": null,
+  "dropOpensToCatch": null,
+  "honestHeldPct": 0.04,
+  "helperMoneySteered": null
+ },
+ "baseline=family allowance=0.25 helpers=0.1": {
+  "caught": 0.04,
+  "dropOpensToCatch": 1100,
+  "honestHeldPct": 0.04,
+  "helperMoneySteered": 0.097
+ },
+ "baseline=family allowance=0.25 helpers=0.2": {
+  "caught": 0.44,
+  "dropOpensToCatch": 1700,
+  "honestHeldPct": 0,
+  "helperMoneySteered": 0.099
+ },
+ "baseline=family allowance=0.25 helpers=0.4": {
+  "caught": 1,
+  "dropOpensToCatch": 600,
+  "honestHeldPct": 0,
+  "helperMoneySteered": 0.103
+ },
+ "baseline=family allowance=0.4 helpers=0": {
+  "caught": null,
+  "dropOpensToCatch": null,
+  "honestHeldPct": 0,
+  "helperMoneySteered": null
+ },
+ "baseline=family allowance=0.4 helpers=0.1": {
+  "caught": 0,
+  "dropOpensToCatch": null,
+  "honestHeldPct": 0,
+  "helperMoneySteered": 0.097
+ },
+ "baseline=family allowance=0.4 helpers=0.2": {
+  "caught": 0.13,
+  "dropOpensToCatch": 1800,
+  "honestHeldPct": 0,
+  "helperMoneySteered": 0.099
+ },
+ "baseline=family allowance=0.4 helpers=0.4": {
+  "caught": 0.99,
+  "dropOpensToCatch": 800,
+  "honestHeldPct": 0,
+  "helperMoneySteered": 0.103
+ },
+ "openers may choose any animal, helpers=0.2": {
+  "helperMoneySteered": 1
+ }
+}

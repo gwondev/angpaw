@@ -1,0 +1,7 @@
+const b = 'http://127.0.0.1:8799/api', f = async (m, p, d) => (await fetch(b + p, { method: m, headers: { 'content-type': 'application/json' }, body: d ? JSON.stringify(d) : undefined })).json(), M = () => f('GET', '/_meter');
+await f('GET', '/animals'); await M(); const T = { r: 0, w: 0, q: 0 }, show = (k, m, x) => { T.r += x * m.rowsRead; T.w += x * m.rowsWritten; T.q += x; console.log(k.padEnd(26), `x${x}  round trips ${m.calls}, statements ${m.statements}, rows read ${m.rowsRead}, rows written ${m.rowsWritten}`); };
+await f('GET', '/animals'); show('start the page', await M(), 6); const st = 'data:image/webp;base64,' + 'A'.repeat(60000);
+const p = await f('POST', '/packets', { amount: 2000, tipPct: 15, method: 'duitnow', friends: 5, split: 'lucky', occasion: 'cny', from: 'M', msg: 'hi', sticker: st }); show('make a packet', await M(), 1);
+await f('GET', '/packets/' + p.id); show('look at a packet', await M(), 6); const o = await f('POST', `/packets/${p.id}/open`, { device: 'a' }); show('open a share', await M(), 5);
+await f('POST', `/shares/${o.share}/choose`, { device: 'a', animal: o.hand[0].id, signs: { ms: 3000, moves: 9 } }); show('choose an animal', await M(), 5);
+console.log('one packet, five friends:', T); await f('GET', '/_age'); await M(); await f('GET', '/_cron'); const c = await M(); console.log('housekeeping, up to 3 closed packets:', JSON.stringify(c)); const L = await f('GET', '/ledger'); console.log('books balance:', L.balanced, 'still in packets:', L.totals.waiting);

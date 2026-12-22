@@ -1,0 +1,14 @@
+{
+ "runs": 40,
+ "stopped": 35,
+ "styles": {
+  "automation flag on: script click": "5/5",
+  "automation flag on: fast click": "5/5",
+  "automation flag on: slow click": "5/5",
+  "automation flag on: careful mouse": "5/5",
+  "flag hidden: script click": "5/5",
+  "flag hidden: fast click": "5/5",
+  "flag hidden: slow click": "5/5",
+  "flag hidden: careful mouse": "0/5"
+ }
+}
