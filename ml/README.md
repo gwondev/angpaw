@@ -16,4 +16,4 @@ Run from this folder; results go to `out/`.
 
 Training settings used: `EP=5 SZ=224 BS=32 python3 train_pawcut.py`.
 
-The trained weights are kept outside this archive (Drive file `PetFinder해커톤_모델가중치_이성권_261222.pt`). Save them as `out/pawcut.pt`.
+The trained weights are in `out/pawcut.pt`.
