@@ -6,7 +6,7 @@ function world(seed, { nR = 30, per = 2, spread = 0.55, fraud = 0, opens = 3000,
   const r = rng(seed), A = []; for (let i = 0; i < nR; i++) for (let k = 0; k < per; k++) A.push({ id: `a${i}_${k}`, rescuer: 'r' + i, species: r() < .5 ? 'cat' : 'dog', wait: .1 + .5 * r(), raised: 0, target: 1e12, open: true, since: 0, u: spread * gauss(r) });
   const U = new Map(A.map(a => [a.id, a.u])), ap = {}, n = {}, rows = []; let bad = 0, steered = 0, at = null, honest = 0, drops = 0;
   for (let t = 0; t < opens * 2; t++) {
-    const drop = t % 2 === 1, hand = dealHand(A, r, { now: 1 }), ids = hand.map(a => a.id), helper = drop && r() < fraud, own = ids.findIndex(i => i.startsWith('a0_')); let c;
+    const drop = t % 2 === 1, hand = dealHand(A, r), ids = hand.map(a => a.id), helper = drop && r() < fraud, own = ids.findIndex(i => i.startsWith('a0_')); let c;
     if (helper && choice === 'open') c = 'a0_0'; else if (helper && own >= 0) c = ids[own]; else { const o = pickOdds(ids.map(i => U.get(i))); let u = r(), k = 0; while (k < 2 && (u -= o[k]) > 0) k++; c = ids[k]; }
     if (helper) { bad++; if (c.startsWith('a0_')) steered++; } if (choice === 'open') continue;
     const odds = base === 'flat' ? pickOdds([0, 0, 0]) : pickOdds(ids.map(i => ap[i] || 0));

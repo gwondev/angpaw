@@ -3,6 +3,8 @@
 
 export const TIP_CHOICES = [15, 10, 0];
 export const LIMITS = { minPacket: 500, maxPacket: 50000, minShare: 50, maxFriends: 30, hours: 48, stickerBytes: 160000 };
+// The print-at-home file of your own packet: RM 10, half to an animal, half to PetFinder.my. Its code keeps working for 45 days, long enough for a family dinner.
+export const PRINT = { price: 1000, animal: 500, days: 45 };
 
 /* ---------- money in ---------- */
 // Published Malaysian gateway prices, checked 22 Dec 2026 (HitPay). `flat` in sen, `pct` of the payment.
@@ -39,16 +41,15 @@ export function splitPacket(total, n, mode, rand) {
 }
 
 /* ---------- which three animals does a friend meet? ---------- */
-// need weight = how long the animal is likely to wait, how empty its goal is, how long since it was last fed by anyone
-export function needWeight(a, now = Date.now()) {
-  const gap = Math.max(0, 1 - a.raised / a.target), quiet = Math.min(1, (now - (a.lastGift || a.since)) / (7 * 864e5));
-  return Math.exp(1.6 * (a.wait - 0.3) + 1.0 * gap + 0.6 * quiet);
-}
+// need weight = how long the animal is likely to wait, and how empty its goal is.
+// PUSH is how hard the waiting score pushes. Notebook, section 3: the strongest setting that leaves even the least favoured animal a third of an even chance.
+export const PUSH = 5.5;
+export const needWeight = a => Math.exp(PUSH * (a.wait - 0.3) + Math.max(0, 1 - a.raised / a.target));
 // Random on purpose. Nobody can ask for a particular animal, every open animal has a real chance, and one rescuer can fill only one card.
-export function dealHand(animals, rand, { size = 3, explore = 0.2, now = Date.now() } = {}) {
+export function dealHand(animals, rand, { size = 3, explore = 0.2 } = {}) {
   const pool = animals.filter(a => a.open && a.raised < a.target);
   if (!pool.length) return [];
-  const w = pool.map(a => needWeight(a, now)), W = w.reduce((s, x) => s + x, 0);
+  const w = pool.map(needWeight), W = w.reduce((s, x) => s + x, 0);
   const p = w.map(x => (1 - explore) * (x / W) + explore / pool.length), hand = [], left = pool.map((a, i) => ({ a, p: p[i] }));
   while (hand.length < size && left.length) {
     const ok = left.filter(x => !hand.some(h => h.rescuer === x.a.rescuer));

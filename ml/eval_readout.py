@@ -1,0 +1,7 @@
+"""Cat-or-dog errors on photos from outside PetFinder.my (Oxford-IIIT Pet test, COCO val), for one or more .paw files."""
+import os, sys, json, numpy as np, cv2, torch; ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); sys.path.insert(0, ROOT+'/ml'); from paw_torch import Paw, batch
+rows = json.load(open(ROOT+'/data/rows.json')); X = np.load(ROOT+'/data/x.npy', mmap_mode='r'); idx = [i for i, r in enumerate(rows) if r['split'] in ('test', 'val') and r['species'] in (1, 2) and not (r['src'] == 'coco' and not r['pet'])]; r = np.random.default_rng(0)
+ox = [i for i in idx if rows[i]['src'] == 'oxford']; co = [i for i in idx if rows[i]['src'] == 'coco']; idx = sorted(r.permutation(ox)[:1200].tolist()+co); sp = np.array([rows[i]['species'] for i in idx]); src = np.array([rows[i]['src'] for i in idx]); ims = [cv2.resize(np.asarray(X[i]), (256, 256), interpolation=cv2.INTER_AREA) for i in idx]
+for f in sys.argv[1:]:
+    N = Paw(f); cut = N.H.get('dogCut', .3); P = np.concatenate([N(batch(ims[k:k+32]))[1].numpy() for k in range(0, len(ims), 32)])
+    print(os.path.basename(os.path.dirname(f))+'/'+os.path.basename(f), 'cut', cut, {s: dict(dogs_as_cats=round(float((P[(src == s) & (sp == 2), 1] <= cut).mean()), 4), cats_as_dogs=round(float((P[(src == s) & (sp == 1), 1] > cut).mean()), 4), pet_found=round(float((P[src == s, 0] >= .5).mean()), 4)) for s in ('oxford', 'coco')})

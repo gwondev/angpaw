@@ -1,6 +1,7 @@
 import { build } from 'esbuild'; import { cpSync, mkdirSync, readFileSync, rmSync, writeFileSync, readdirSync } from 'node:fs';
 rmSync('dist', { recursive: true, force: true }); mkdirSync('dist/fonts', { recursive: true }); cpSync('public', 'dist', { recursive: true });
 cpSync('node_modules/@fontsource/caprasimo/files/caprasimo-latin-400-normal.woff2', 'dist/fonts/caprasimo.woff2'); cpSync('node_modules/@fontsource-variable/figtree/files/figtree-latin-wght-normal.woff2', 'dist/fonts/figtree.woff2');
+cpSync('src/wait_model.json', 'dist/wait_model.json'); // the file the notebook writes, published so that anyone can compare the two
 const o = { entryPoints: ['src/main.jsx'], bundle: true, minify: true, format: 'esm', target: 'es2022', jsxFactory: 'h', jsxFragment: 'Fragment', loader: { '.json': 'json' }, write: false };
 const js = (await build(o)).outputFiles[0].text, css = (await build({ entryPoints: ['src/app.css'], bundle: true, minify: true, external: ['fonts/*'], write: false })).outputFiles[0].text;
 writeFileSync('dist/app.js', js); writeFileSync('dist/app.css', css); writeFileSync('dist/index.html', readFileSync('src/index.html', 'utf8').replaceAll('SITE_URL', (process.env.SITE || '').replace(/\/$/, ''))); // SITE=https://your.address makes link previews show a picture

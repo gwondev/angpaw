@@ -25,7 +25,7 @@ export async function loadPawNet(wasm, model) {
       for (let i = 0, j = 0; i < A; i++, j += 4) { f[o + i] = (rgba[j] - MEAN[0]) / STD[0]; f[o + A + i] = (rgba[j + 1] - MEAN[1]) / STD[1]; f[o + 2 * A + i] = (rgba[j + 2] - MEAN[2]) / STD[2]; }
       x.run(base, prog, H.prog.length);
       const g = F(), m = base / 4 + H.mask, c = base / 4 + H.cls, sg = v => 1 / (1 + Math.exp(-v));
-      return { w: half, h: half, mask: g.slice(m, m + half * half), head: g.slice(m + half * half, m + 2 * half * half), pet: sg(g[c]), dog: sg(g[c + 1]) };
+      return { w: half, h: half, mask: g.slice(m, m + half * half), head: g.slice(m + half * half, m + 2 * half * half), pet: sg(g[c]), dog: sg(g[c + 1]), cut: H.dogCut ?? 0.3 };
     },
   };
 }

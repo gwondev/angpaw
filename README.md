@@ -14,6 +14,9 @@ AngPaw is an independent prototype and is not run by PetFinder.my. Animals, resc
 2. Each friend opens one share. It is not cash for them: they are dealt three rescue animals and choose which one their share feeds.
 3. The share goes to that animal's checked need. Whatever nobody opens in 48 hours goes to the animals with the greatest need.
 4. PetFinder.my receives the optional share the sender adds (15% is suggested, and can be changed or removed).
+5. For RM 10 the sender can also print the packet at home: an A4 file with two paper packets, their pet on the front and a code on the back that opens the digital one. Half of that feeds an animal, half goes to PetFinder.my less the bank fee.
+6. A brand can fill a "drop" for strangers. It is paid out only for opens that look like a person.
+7. A rescuer lists an animal under "For rescuers". It can be dealt only after a volunteer has compared the listing with the clinic bill (in the demo, you play the volunteer).
 
 One payment brings in several givers. That matters where the bank charges a flat fee: a RM 20 packet by card costs RM 1.28 in fees, while five separate RM 4 gifts would cost RM 5.28 (FPX: RM 2.50 against RM 12.50). With DuitNow QR, which charges a percentage, the fee is RM 0.28 either way.
 
@@ -21,9 +24,10 @@ One payment brings in several givers. That matters where the bank charges a flat
 
 | Job | Method | Where it runs |
 |---|---|---|
-| Cut the pet out of the photo, find its head, tell cat from dog, refuse photos without a pet | One 2.9 million parameter network, 3 MB, on a 12 KB WebAssembly runtime written for it | Visitor's device |
+| Cut the pet out of the photo, find its head, tell cat from dog, refuse photos without a pet | One 2.9 million parameter network, 3 MB, on a 12 KB WebAssembly runtime written for it. Its cat-or-dog read-out was retrained on PetFinder.my listing photos | Visitor's device |
+| Estimate how long a new listing is likely to wait, and say what moves the estimate | 120 small trees trained on 14,993 PetFinder.my listings, 32 KB of JSON written by the notebook | Visitor's device, and again on the server |
 | Decide what to suggest: amounts and the PetFinder.my share | Response model fitted on a randomized experiment with 684,048 donation-page visits | Fixed settings |
-| Decide which three animals to deal | Chance of waiting over 100 days, how empty the goal is, time since last gift, with 20% pure chance | Server, microseconds |
+| Decide which three animals to deal | The waiting estimate with listing quality evened out, and how empty the goal is, with 20% pure chance | Server, microseconds |
 | Protect sponsor money | Open checks, random deals, and a steering test that uses family packets as the control group | Server, microseconds |
 
 ## Run it
@@ -53,12 +57,14 @@ One packet opened by five friends takes 23 requests, 1,177 row reads and 153 row
 
 - `app/src/core.js` money, splitting, dealing and the steering test. `app/src/api.js` the whole service. `app/src/store.js` storage in memory, SQLite or D1.
 - `app/src/cutout.js`, `app/src/pawnet.js`, `app/engine/` the on-device picture model.
-- `app/src/main.jsx`, `packet.jsx`, `sponsor.jsx`, `judges.jsx` the screens. `app/src/lang.js` English, Bahasa Malaysia and Chinese. The translations were drafted with AI and still need a native speaker's check.
-- `ml` training, validation and simulations, with their results in `ml/out`. `notebook` every analysis in one place.
+- `app/src/wait.js`, `app/src/wait_model.json` the waiting model. `app/src/print.jsx` the print-at-home file, drawn on the buyer's device.
+- `app/src/main.jsx`, `packet.jsx`, `rescue.jsx`, `sponsor.jsx`, `judges.jsx` the screens. `app/src/lang.js` English, Bahasa Malaysia and Chinese. The translations were drafted with AI and still need a native speaker's check.
+- `ml` training, validation and simulations, with their results in `ml/out`. `notebook` every analysis in one place; `ml/make_evidence.py` and `ml/patch_paw.py` carry its results into the site.
 
 ## Data and licences
 
 - Code: MIT. Documentation: CC BY 4.0.
 - Defaults and Donations, replication data (Altmann et al., 2019): Harvard Dataverse doi:10.7910/DVN/DHKQ7B, CC0 1.0.
 - Oxford-IIIT Pet Dataset (Parkhi et al., 2012), CC BY-SA 4.0. COCO 2017 annotations, CC BY 4.0.
-- No PetFinder.my competition data is stored in this repository. The service never contacts petfinder.my.
+- No PetFinder.my listing or photo is stored in this repository. Two small models that learned from the competition data are: the trees in `app/src/wait_model.json` and the cat-or-dog read-out in `app/public/pawcut.paw`. They were trained for the PetFinder.my AI Fur Good hackathon; train your own before any other use.
+- The service never contacts petfinder.my.

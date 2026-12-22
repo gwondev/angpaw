@@ -1,0 +1,39 @@
+// Turns a packet into an A4 file with two paper packets to cut and fold. Drawn on the buyer's own device at 300 dots per inch and wrapped in a small PDF, so it prints at the right size.
+import { h, render } from 'preact'; import qrcode from 'qrcode-generator'; import { Garland, Hand, LOOK, Motif, Paw, RIM, Wear, place } from './packet.jsx';
+const DPI = 300, mm = v => Math.round((v * DPI) / 25.4), F = { w: 78, h: 104, top: 22, bottom: 12, glue: 12 };   // the folded packet and its flaps, in millimetres; a folded banknote fits
+const canvas = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
+const load = async src => { const im = new Image(); im.src = src; await im.decode(); return im; };
+async function art(node, wide, tall, box) { const d = document.createElement("div"); render(<svg xmlns="http://www.w3.org/2000/svg" width={wide} height={tall} viewBox={box}>{node}</svg>, d); return load('data:image/svg+xml;charset=utf-8,' + encodeURIComponent(d.innerHTML)); }
+const BOX = '4 4 312 416';                                                             // the part of the on-screen drawing that becomes the front
+function write(g, text, x, y, size, color, most, face = 'Caprasimo') { let s = size; do { g.font = `${face === 'Caprasimo' ? 400 : 600} ${s}px ${face}, sans-serif`; } while (g.measureText(text).width > most && (s -= 2) > 12); g.fillStyle = color; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(text, x, y); }
+export async function drawSheet({ occasion, sticker, from, pet, link, friends }) {
+  await Promise.all([document.fonts?.load('400 60px Caprasimo'), document.fonts?.load('600 30px Figtree')]).catch(() => {});
+  const L = LOOK[occasion], W = mm(F.w), H = mm(F.h), T = mm(F.top), B = mm(F.bottom), K = mm(F.glue), k = W / 312, q = sticker && place(sticker), pat = o => <defs><Motif o={occasion} id="m" c={L.trim} /></defs>;
+  const [under, over, wear, flap, pic] = await Promise.all([
+    art(<g>{pat()}<rect x="4" y="4" width="312" height="416" fill={L.back} /><rect x="4" y="4" width="312" height="416" fill="url(#m)" opacity=".1" /></g>, W, H, BOX),
+    art(<g>{pat()}<path d={`M4 ${RIM}Q160 ${RIM + 34} 316 ${RIM}V422H4z`} fill={L.front} /><path d={`M4 ${RIM}Q160 ${RIM + 34} 316 ${RIM}V422H4z`} fill="url(#m)" opacity=".2" /><path d={`M4 ${RIM}Q160 ${RIM + 34} 316 ${RIM}`} fill="none" stroke={L.trim} stroke-width="5" /><circle cx="160" cy="308" r="42" fill={L.front} stroke={L.trim} stroke-width="4" /><circle cx="160" cy="308" r="34.500" fill="none" stroke={L.trim} stroke-width="1.500" /><Paw x={160} y={310} s={1.6} fill={L.trim} />{q && <g><Hand x={86} fur={q.fur} /><Hand x={234} fur={q.fur} /></g>}</g>, W, H, BOX),
+    q ? art(<g>{occasion === 'deepavali' && <Garland />}<Wear o={occasion} {...q.wear} /></g>, W, H, BOX) : null,
+    art(<g>{pat()}<rect width="292" height="390" fill={L.front} /><rect width="292" height="390" fill="url(#m)" opacity=".2" /></g>, W, H, '0 0 292 389.333'), sticker ? load(sticker.url) : null]);
+  const front = canvas(W, H), f = front.getContext('2d'); f.drawImage(under, 0, 0, W, H);
+  if (pic) { f.imageSmoothingQuality = 'high'; f.drawImage(pic, (q.x - 4) * k, (q.y - 4) * k, q.w * k, q.h * k); if (wear) f.drawImage(wear, 0, 0, W, H); } f.drawImage(over, 0, 0, W, H);
+  write(f, from ? `${from}${pet ? ' & ' + pet : ''}` : 'AngPaw', W / 2, 380 * k, 24 * k, L.ink, W * .86);
+  const back = canvas(W, H), b = back.getContext('2d'), S = mm(34), qr = qrcode(0, 'M'); b.drawImage(flap, 0, 0, W, H); qr.addData(link); qr.make(); const n = qr.getModuleCount(), u = Math.floor(S / (n + 6)), side = u * (n + 6), x0 = Math.round((W - side) / 2), y0 = mm(30);
+  b.fillStyle = '#fff'; b.beginPath(); b.roundRect ? b.roundRect(x0, y0, side, side, mm(2)) : b.rect(x0, y0, side, side); b.fill(); b.fillStyle = '#143A31'; for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) if (qr.isDark(y, x)) b.fillRect(x0 + (x + 3) * u, y0 + (y + 3) * u, u, u);
+  write(b, 'Scan me to feed a rescue', W / 2, y0 + side + mm(7), mm(5.2), L.ink, W * .88); write(b, `The first ${friends > 1 ? friends + ' people choose' : 'person chooses'} who gets fed.`, W / 2, y0 + side + mm(13), mm(3.3), L.ink, W * .88, 'Figtree'); write(b, 'It is already paid for.', W / 2, y0 + side + mm(17.5), mm(3.3), L.ink, W * .88, 'Figtree'); write(b, 'AngPaw', W / 2, H - mm(6), mm(3.8), L.trim, W * .5);
+  const A = canvas(mm(210), mm(297)), g = A.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, A.width, A.height); const X = Math.round((A.width - K - 2 * W) / 2) + K, gap = mm(5), Y0 = Math.round((A.height - 2 * (T + H + B) - gap) / 2);
+  for (const Y of [Y0 + T, Y0 + T + H + B + gap + T]) {
+    const s = mm(4), net = new Path2D(); net.moveTo(X, Y); net.lineTo(X + s, Y - T + s); net.quadraticCurveTo(X + s * 1.2, Y - T, X + s * 2.2, Y - T); net.lineTo(X + W - s * 2.2, Y - T); net.quadraticCurveTo(X + W - s * 1.2, Y - T, X + W - s, Y - T + s); net.lineTo(X + W, Y); net.lineTo(X + 2 * W, Y); net.lineTo(X + 2 * W, Y + H); net.lineTo(X + W, Y + H); net.lineTo(X + W - s, Y + H + B); net.lineTo(X + s, Y + H + B); net.lineTo(X, Y + H); net.lineTo(X - K, Y + H - s); net.lineTo(X - K, Y + s); net.closePath();
+    g.save(); g.clip(net); g.fillStyle = '#EFEAE0'; g.fillRect(X - K, Y - T, K + 2 * W, T + H + B); g.drawImage(flap, X, Y - T, W, H); g.fillStyle = '#EFEAE0'; g.fillRect(X, Y + H, W, B); g.drawImage(front, X, Y); g.drawImage(back, X + W, Y); g.restore();
+    g.lineWidth = 2; g.strokeStyle = '#8A8A8A'; g.stroke(net); g.setLineDash([14, 12]); g.strokeStyle = 'rgba(255,255,255,.85)'; g.lineWidth = 3; for (const [a, c, d, e] of [[X, Y, X + W, Y], [X + W, Y, X + W, Y + H]]) { g.beginPath(); g.moveTo(a, c); g.lineTo(d, e); g.stroke(); } g.strokeStyle = '#8A8A8A'; for (const [a, c, d, e] of [[X, Y, X, Y + H], [X, Y + H, X + W, Y + H]]) { g.beginPath(); g.moveTo(a, c); g.lineTo(d, e); g.stroke(); } g.setLineDash([]);
+    write(g, 'glue here, then fold back', X + W / 2, Y + H + B / 2, mm(3), '#6B6B6B', W * .8, 'Figtree'); g.save(); g.translate(X - K / 2, Y + H / 2); g.rotate(-Math.PI / 2); write(g, 'glue here, then fold back', 0, 0, mm(3), '#6B6B6B', H * .8, 'Figtree'); g.restore();
+    g.fillStyle = '#143A31'; g.textAlign = 'left'; g.textBaseline = 'top'; g.font = `600 ${mm(3.4)}px Figtree, sans-serif`; ['Print on A4 at 100% size.', 'Cut along the solid line.', 'Fold back along the dashed lines.', 'Glue the two plain tabs.'].forEach((t, i) => g.fillText(t, X + W + mm(6), Y - T + mm(1 + 5 * i)));
+  }
+  return { sheet: A, front };
+}
+const jpeg = (c, q) => new Promise((ok, no) => c.toBlob(b => (b ? ok(b) : no(new Error('memory'))), 'image/jpeg', q));
+export async function toPdf(sheet) { // one page, one picture, exact A4
+  const img = new Uint8Array(await (await jpeg(sheet, .92)).arrayBuffer()), enc = new TextEncoder(), parts = [], at = []; let n = 0; const put = x => { const u = typeof x === 'string' ? enc.encode(x) : x; parts.push(u); n += u.length; }, obj = (i, s) => { at[i] = n; put(`${i} 0 obj\n${s}`); }, draw = 'q 595.276 0 0 841.89 0 0 cm /I Do Q';
+  put('%PDF-1.4\n%\u00e2\u00e3\u00cf\u00d3\n'); obj(1, '<</Type/Catalog/Pages 2 0 R>>\nendobj\n'); obj(2, '<</Type/Pages/Kids[3 0 R]/Count 1>>\nendobj\n'); obj(3, '<</Type/Page/Parent 2 0 R/MediaBox[0 0 595.276 841.89]/Resources<</XObject<</I 4 0 R>>>>/Contents 5 0 R>>\nendobj\n');
+  obj(4, `<</Type/XObject/Subtype/Image/Width ${sheet.width}/Height ${sheet.height}/ColorSpace/DeviceRGB/BitsPerComponent 8/Filter/DCTDecode/Length ${img.length}>>\nstream\n`); put(img); put('\nendstream\nendobj\n'); obj(5, `<</Length ${draw.length}>>\nstream\n${draw}\nendstream\nendobj\n`);
+  const x = n; put(`xref\n0 6\n0000000000 65535 f \n${[1, 2, 3, 4, 5].map(i => String(at[i]).padStart(10, '0') + ' 00000 n \n').join('')}trailer\n<</Size 6/Root 1 0 R>>\nstartxref\n${x}\n%%EOF`); return new Blob(parts, { type: 'application/pdf' });
+}
