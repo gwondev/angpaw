@@ -2,7 +2,7 @@
 
 Put your pet on a money packet. Every friend who opens it chooses a rescue animal to feed.
 
-**Try it:** https://angpaw.pages.dev
+**Try it:** https://angpaw.pages.dev, or open the packet from the demo video: https://angpaw.pages.dev/#/p/mochi (it refills itself, so there is always a share left)
 
 ![Four money packets with pets on them](docs/cover.png)
 

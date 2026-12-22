@@ -69,3 +69,15 @@ test('the waiting model on the site is the one from the notebook', async () => {
   for (const [id, , species, months, sex, , need] of DEMO) assert.ok(Math.abs(dealScore(traits({ species, months, sex, jab: ['jab', 'both'].includes(need) ? -1 : 1, neutered: ['neuter', 'both'].includes(need) ? -1 : 1, unwell: id === 'manis' })) - wait[id]) < .003, id);
   const x = traits(ABU); assert.ok(waitChance({ ...x, photos: 6 }) <= waitChance(x)); assert.ok(waitChance({ ...x, words: 90 }) <= waitChance(x)); assert.equal(dealScore({ ...x, photos: 9, words: 200 }), dealScore(x)); assert.ok(reasons(x).length && advice(x).every(a => a.by > 0));
 });
+for (const [name, make] of Object.entries(stores)) test(`${name}: the packet from the video never runs dry and keeps its address`, async () => {
+  const S = await make(), t = Date.now(), ctx = d => ({ now: t, ip: d, sample: async () => P({ friends: 3 }) }), open = (d, now = t) => api(S, 'POST', '/packets/mochi/open', { device: d }, { ...ctx(d), now });
+  assert.equal((await api(S, 'GET', '/packets/mochi')).status, 404); const first = (await api(S, 'GET', '/packets/mochi', {}, ctx('a'))).body; assert.equal((await api(S, 'GET', '/packets/mochi', {}, ctx('b'))).body.id, first.id);
+  const o = await Promise.all(['a', 'b', 'c'].map(d => open(d))); assert.ok(o.every(r => r.status === 200 && r.body.share.startsWith(first.id))); assert.equal((await api(S, 'POST', `/shares/${o[0].body.share}/choose`, { device: 'a', animal: o[0].body.hand[0].id, signs }, ctx('a'))).status, 200);
+  const next = (await open('d')).body.share.split('-')[0]; assert.notEqual(next, first.id); assert.notEqual((await open('e', t + 49 * 36e5)).body.share.split('-')[0], next); await housekeeping(S, t + 60 * 36e5); assert.equal((await api(S, 'GET', '/ledger')).body.balanced, true);
+  const kid = (await api(S, 'POST', '/packets', P({ parent: 'mochi' }), ctx('d'))).body; assert.equal((await S.get('packet', kid.id)).d.parent, (await S.get('alias', 'mochi')).d.pid);
+});
+test('a new book starts clean and leaves the old one as it was', async () => {
+  const { d1 } = await import('../server/node.mjs'), { DatabaseSync } = await import('node:sqlite'), { SqlStore } = await import('../src/store.js'), { seedDemo } = await import('../src/seed.js'), db = d1(new DatabaseSync(':memory:')), A = new SqlStore(db), B = new SqlStore(db, '_2');
+  await A.init(); await seedDemo(A); await api(A, 'POST', '/packets', P()); const old = (await api(A, 'GET', '/ledger')).body; await B.init(); await seedDemo(B); const fresh = (await api(B, 'GET', '/ledger')).body; await api(B, 'POST', '/packets', P()); await housekeeping(B, Date.now() + 49 * 36e5);
+  assert.equal(fresh.rows.length, 18); assert.ok(fresh.rows.every(r => r.memo.startsWith('Earlier gifts'))); assert.deepEqual((await api(A, 'GET', '/ledger')).body, old); assert.equal((await api(B, 'GET', '/ledger')).body.balanced, true);
+});

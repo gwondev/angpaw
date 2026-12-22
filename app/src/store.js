@@ -19,38 +19,39 @@ export class MemStore {
   async balances(prefix) { return Object.fromEntries([...this.bal].filter(([k]) => k.startsWith(prefix))); }
   async ledger({ acct, limit = 50 } = {}) { return this.led.filter(r => !acct || r.from === acct || r.to === acct).slice(-limit).reverse(); }
 }
-export const SCHEMA = [
-  'CREATE TABLE IF NOT EXISTS docs (t TEXT NOT NULL, id TEXT NOT NULL, v INTEGER NOT NULL, a TEXT, d TEXT NOT NULL, PRIMARY KEY (t, id))',
-  'CREATE INDEX IF NOT EXISTS docs_a ON docs (t, a)',
-  'CREATE TABLE IF NOT EXISTS ledger (n INTEGER PRIMARY KEY AUTOINCREMENT, key TEXT NOT NULL UNIQUE, at INTEGER NOT NULL, src TEXT NOT NULL, dst TEXT NOT NULL, sen INTEGER NOT NULL CHECK (sen > 0), memo TEXT)',
-  'CREATE INDEX IF NOT EXISTS led_src ON ledger (src)', 'CREATE INDEX IF NOT EXISTS led_dst ON ledger (dst)',
-  'CREATE TABLE IF NOT EXISTS bal (acct TEXT PRIMARY KEY, sen INTEGER NOT NULL)',
+// `book` names a set of tables, so a site can start a clean book and leave the old one untouched
+const schema = b => [
+  `CREATE TABLE IF NOT EXISTS docs${b} (t TEXT NOT NULL, id TEXT NOT NULL, v INTEGER NOT NULL, a TEXT, d TEXT NOT NULL, PRIMARY KEY (t, id))`,
+  `CREATE INDEX IF NOT EXISTS docs${b}_a ON docs${b} (t, a)`,
+  `CREATE TABLE IF NOT EXISTS ledger${b} (n INTEGER PRIMARY KEY AUTOINCREMENT, key TEXT NOT NULL UNIQUE, at INTEGER NOT NULL, src TEXT NOT NULL, dst TEXT NOT NULL, sen INTEGER NOT NULL CHECK (sen > 0), memo TEXT)`,
+  `CREATE INDEX IF NOT EXISTS led${b}_src ON ledger${b} (src)`, `CREATE INDEX IF NOT EXISTS led${b}_dst ON ledger${b} (dst)`,
+  `CREATE TABLE IF NOT EXISTS bal${b} (acct TEXT PRIMARY KEY, sen INTEGER NOT NULL)`,
 ];
 // `db` follows the D1 shape: prepare(sql).bind(...).first() / .all() / .run() and batch([...]) as one transaction
 export class SqlStore {
-  constructor(db) { this.db = db; }
-  async init() { await this.db.batch(SCHEMA.map(s => this.db.prepare(s).bind())); }
-  async get(t, id) { const r = await this.db.prepare('SELECT v, a, d FROM docs WHERE t = ? AND id = ?').bind(t, id).first(); return r ? { v: r.v, a: r.a, d: JSON.parse(r.d) } : null; }
+  constructor(db, book = '') { this.db = db; this.b = book; }
+  async init() { await this.db.batch(schema(this.b).map(s => this.db.prepare(s).bind())); }
+  async get(t, id) { const r = await this.db.prepare(`SELECT v, a, d FROM docs${this.b} WHERE t = ? AND id = ?`).bind(t, id).first(); return r ? { v: r.v, a: r.a, d: JSON.parse(r.d) } : null; }
   async put(t, id, d, v = null, a = null) {
-    const r = v === null ? await this.db.prepare('INSERT OR IGNORE INTO docs (t, id, v, a, d) VALUES (?, ?, 1, ?, ?)').bind(t, id, a, JSON.stringify(d)).run()
-      : await this.db.prepare('UPDATE docs SET d = ?, a = ?, v = v + 1 WHERE t = ? AND id = ? AND v = ?').bind(JSON.stringify(d), a, t, id, v).run();
+    const r = v === null ? await this.db.prepare(`INSERT OR IGNORE INTO docs${this.b} (t, id, v, a, d) VALUES (?, ?, 1, ?, ?)`).bind(t, id, a, JSON.stringify(d)).run()
+      : await this.db.prepare(`UPDATE docs${this.b} SET d = ?, a = ?, v = v + 1 WHERE t = ? AND id = ? AND v = ?`).bind(JSON.stringify(d), a, t, id, v).run();
     return r.meta.changes === 1;
   }
   // counts up in one statement, so any number of phones can do it at once
-  async bump(id) { return (await this.db.prepare("INSERT INTO docs (t, id, v, a, d) VALUES ('n', ?, 1, NULL, '{}') ON CONFLICT (t, id) DO UPDATE SET v = v + 1 RETURNING v").bind(id).first()).v; }
-  async list(t, a) { const q = a === undefined ? this.db.prepare('SELECT id, v, a, d FROM docs WHERE t = ?').bind(t) : this.db.prepare('SELECT id, v, a, d FROM docs WHERE t = ? AND a = ?').bind(t, a); return (await q.all()).results.map(r => ({ id: r.id, v: r.v, a: r.a, d: JSON.parse(r.d) })); }
+  async bump(id) { return (await this.db.prepare(`INSERT INTO docs${this.b} (t, id, v, a, d) VALUES ('n', ?, 1, NULL, '{}') ON CONFLICT (t, id) DO UPDATE SET v = v + 1 RETURNING v`).bind(id).first()).v; }
+  async list(t, a) { const q = a === undefined ? this.db.prepare(`SELECT id, v, a, d FROM docs${this.b} WHERE t = ?`).bind(t) : this.db.prepare(`SELECT id, v, a, d FROM docs${this.b} WHERE t = ? AND a = ?`).bind(t, a); return (await q.all()).results.map(r => ({ id: r.id, v: r.v, a: r.a, d: JSON.parse(r.d) })); }
   // two statements however many rows there are, sent as one transaction
   _money(rows) {
     const J = JSON.stringify(rows.map(r => [r.key, Date.now(), r.from, r.to, r.sen, r.memo || null])), at = n => `json_extract(value, '$[${n}]')`;
-    return [this.db.prepare(`INSERT INTO ledger (key, at, src, dst, sen, memo) SELECT ${[0, 1, 2, 3, 4, 5].map(at).join(', ')} FROM json_each(?)`).bind(J),
-      this.db.prepare(`INSERT INTO bal (acct, sen) SELECT acct, SUM(x) FROM (SELECT ${at(2)} AS acct, -${at(4)} AS x FROM json_each(?1) UNION ALL SELECT ${at(3)}, ${at(4)} FROM json_each(?1)) WHERE true GROUP BY acct ON CONFLICT (acct) DO UPDATE SET sen = sen + excluded.sen`).bind(J)];
+    return [this.db.prepare(`INSERT INTO ledger${this.b} (key, at, src, dst, sen, memo) SELECT ${[0, 1, 2, 3, 4, 5].map(at).join(', ')} FROM json_each(?)`).bind(J),
+      this.db.prepare(`INSERT INTO bal${this.b} (acct, sen) SELECT acct, SUM(x) FROM (SELECT ${at(2)} AS acct, -${at(4)} AS x FROM json_each(?1) UNION ALL SELECT ${at(3)}, ${at(4)} FROM json_each(?1)) WHERE true GROUP BY acct ON CONFLICT (acct) DO UPDATE SET sen = sen + excluded.sen`).bind(J)];
   }
   async _all(b) { try { await this.db.batch(b); return true; } catch (e) { if (/unique/i.test(String(e?.message))) return false; throw e; } }
   async move(rows) { return this._all(this._money(rows)); }
-  async settle(docs, rows) { const J = JSON.stringify(docs.map(x => [x.t, x.id, x.a ?? null, JSON.stringify(x.d)])); return this._all([this.db.prepare("INSERT INTO docs (t, id, v, a, d) SELECT json_extract(value, '$[0]'), json_extract(value, '$[1]'), 1, json_extract(value, '$[2]'), json_extract(value, '$[3]') FROM json_each(?) WHERE true ON CONFLICT (t, id) DO UPDATE SET d = excluded.d, v = v + 1").bind(J), ...(rows.length ? this._money(rows) : [])]); }
-  async paid(keys) { return new Set((await this.db.prepare('SELECT key FROM ledger WHERE key IN (SELECT value FROM json_each(?))').bind(JSON.stringify(keys)).all()).results.map(r => r.key)); }
-  async before(t, id, limit) { return (await this.db.prepare('SELECT id, v, a, d FROM docs WHERE t = ? AND id < ? ORDER BY id LIMIT ?').bind(t, id, limit).all()).results.map(r => ({ id: r.id, v: r.v, a: r.a, d: JSON.parse(r.d) })); }
-  async del(t, id) { await this.db.prepare('DELETE FROM docs WHERE t = ? AND id = ?').bind(t, id).run(); }
-  async balances(prefix) { return Object.fromEntries((await this.db.prepare('SELECT acct, sen FROM bal WHERE acct >= ? AND acct < ?').bind(prefix, prefix + '\uffff').all()).results.map(r => [r.acct, r.sen])); }
-  async ledger({ acct, limit = 50 } = {}) { const q = acct ? this.db.prepare('SELECT * FROM ledger WHERE src = ?1 OR dst = ?1 ORDER BY n DESC LIMIT ?2').bind(acct, limit) : this.db.prepare('SELECT * FROM ledger ORDER BY n DESC LIMIT ?').bind(limit); return (await q.all()).results.map(r => ({ n: r.n, key: r.key, at: r.at, from: r.src, to: r.dst, sen: r.sen, memo: r.memo })); }
+  async settle(docs, rows) { const J = JSON.stringify(docs.map(x => [x.t, x.id, x.a ?? null, JSON.stringify(x.d)])); return this._all([this.db.prepare(`INSERT INTO docs${this.b} (t, id, v, a, d) SELECT json_extract(value, '$[0]'), json_extract(value, '$[1]'), 1, json_extract(value, '$[2]'), json_extract(value, '$[3]') FROM json_each(?) WHERE true ON CONFLICT (t, id) DO UPDATE SET d = excluded.d, v = v + 1`).bind(J), ...(rows.length ? this._money(rows) : [])]); }
+  async paid(keys) { return new Set((await this.db.prepare(`SELECT key FROM ledger${this.b} WHERE key IN (SELECT value FROM json_each(?))`).bind(JSON.stringify(keys)).all()).results.map(r => r.key)); }
+  async before(t, id, limit) { return (await this.db.prepare(`SELECT id, v, a, d FROM docs${this.b} WHERE t = ? AND id < ? ORDER BY id LIMIT ?`).bind(t, id, limit).all()).results.map(r => ({ id: r.id, v: r.v, a: r.a, d: JSON.parse(r.d) })); }
+  async del(t, id) { await this.db.prepare(`DELETE FROM docs${this.b} WHERE t = ? AND id = ?`).bind(t, id).run(); }
+  async balances(prefix) { return Object.fromEntries((await this.db.prepare(`SELECT acct, sen FROM bal${this.b} WHERE acct >= ? AND acct < ?`).bind(prefix, prefix + '\uffff').all()).results.map(r => [r.acct, r.sen])); }
+  async ledger({ acct, limit = 50 } = {}) { const q = acct ? this.db.prepare(`SELECT * FROM ledger${this.b} WHERE src = ?1 OR dst = ?1 ORDER BY n DESC LIMIT ?2`).bind(acct, limit) : this.db.prepare(`SELECT * FROM ledger${this.b} ORDER BY n DESC LIMIT ?`).bind(limit); return (await q.all()).results.map(r => ({ n: r.n, key: r.key, at: r.at, from: r.src, to: r.dst, sen: r.sen, memo: r.memo })); }
 }

@@ -23,7 +23,19 @@ async function animals(S, own) {
 const card = a => ({ id: a.id, name: a.name, species: a.species, months: a.months, sex: a.sex, line: a.line, photo: a.photo, need: a.need, target: a.target, raised: Math.min(a.raised, a.target), rescuer: a.rescuerName, area: a.area });
 async function save(S, t, key, fn, a) { for (let i = 0; i < 12; i++) { const r = await S.get(t, key); const d = await fn(r?.d); if (d === undefined) return r?.d; if (await S.put(t, key, d, r ? r.v : null, a ?? r?.a ?? null)) return d; } throw new Oops(409, 'Busy. Please try again.'); }
 
+// The packet in the demo video keeps one address. Once it has closed, or every share is gone, the next visitor finds a fresh one there.
+const SAMPLE = 'mochi';
+async function current(S, pid, ctx) {
+  if (pid !== SAMPLE) return pid;
+  for (let i = 0; i < 5; i++) {
+    const a = await S.get('alias', SAMPLE), P = a && (await S.get('packet', a.d.pid)); if (P && ctx.now < P.d.ends - 36e5 && (await S.list('share', a.d.pid)).length < P.d.n) return a.d.pid;
+    const body = await Promise.resolve(ctx.sample?.()).catch(() => null); need(body, 404, 'This packet does not exist, or the link was cut short.');
+    const made = await makePacket(S, body, ctx); if (await S.put('alias', SAMPLE, { pid: made.id }, a ? a.v : null)) return made.id;   // two visitors at once: one makes it, the other looks again
+  }
+  throw new Oops(409, 'Busy. Please try again.');
+}
 async function route(S, method, p, b, ctx) {
+  if (p[0] === 'packets' && p[1]) p = [p[0], await current(S, p[1], ctx), ...p.slice(2)];
   const key = method + ' ' + (p[0] || '') + (p[1] ? '/:id' : '') + (p[2] ? '/' + p[2] : '');
   switch (key) {
     case 'GET animals': return { animals: (await animals(S)).map(card) };
@@ -39,7 +51,7 @@ async function route(S, method, p, b, ctx) {
     case 'POST shares/:id/answer': return answer(S, p[1], b, ctx);
     case 'GET drops': { const now = ctx.now, D = (await S.list('packet', 'drop')).filter(d => d.d.ends > now).sort((x, y) => y.d.at - x.d.at).slice(0, 6), zoo = D.length ? await animals(S) : []; return { drops: await Promise.all(D.map(d => seePacket(S, d.id, ctx, zoo, true))) }; }
     case 'POST drops/:id/crowd': await slow(S, ctx, 'crowd', 500); return crowd(S, p[1], b, ctx);
-    case 'GET ledger': { const B = await S.balances(''); const sum = Object.values(B).reduce((x, y) => x + y, 0), g = q => Object.entries(B).filter(([k]) => k.startsWith(q)).reduce((s, [, v]) => s + v, 0); return { rows: await S.ledger({ limit: 60 }), totals: { paidIn: -g('payer'), toAnimals: g('need:') + g('bill:'), held: g('hold:'), platform: g('platform'), bank: g('bank'), waiting: g('packet:') }, balanced: sum === 0 }; }
+    case 'GET ledger': { const B = await S.balances(''); const sum = Object.values(B).reduce((x, y) => x + y, 0), g = q => Object.entries(B).filter(([k]) => k.startsWith(q)).reduce((s, [, v]) => s + v, 0); return { rows: await S.ledger({ limit: 30 }), totals: { paidIn: -g('payer'), toAnimals: g('need:') + g('bill:'), held: g('hold:'), platform: g('platform'), bank: g('bank'), waiting: g('packet:') }, balanced: sum === 0 }; }
     case 'GET guard': return guard(S);
     case 'GET stats': return stats(S, ctx);
     case 'GET pilot': return stats(S, ctx, true);
@@ -60,9 +72,9 @@ async function makePacket(S, b, ctx) {
   need(n >= 1 && n <= (drop ? 500 : LIMITS.maxFriends), 400, `Pick between 1 and ${LIMITS.maxFriends} friends.`); need(q.toAnimals >= n * LIMITS.minShare, 400, 'Each friend needs at least RM 0.50 to give. Add money or invite fewer friends.');
   need(OCCASIONS[b.occasion], 400, 'Pick an occasion.'); const st = String(b.sticker || ''); need(st === '' || (/^data:image\/(webp|png);base64,[A-Za-z0-9+/=]+$/.test(st) && st.length <= LIMITS.stickerBytes), 400, 'That picture is too large. Try another photo.');
   need(!(b.isDog && !OCCASIONS[b.occasion].dogs), 400, 'Raya packets are for cats. Pick another occasion for your dog.');
-  const up = b.parent ? (await S.get('packet', String(b.parent).slice(0, 12)))?.d : null, mine = b.device ? await ownerOf(b.device) : null, own = mine && (await S.list('guest', mine)).some(g => g.d.checked) ? mine : null;
+  const par = b.parent ? await current(S, String(b.parent).slice(0, 12), ctx).catch(() => null) : null, up = par ? (await S.get('packet', par))?.d : null, mine = b.device ? await ownerOf(b.device) : null, own = mine && (await S.list('guest', mine)).some(g => g.d.checked) ? mine : null;
   const pid = id(), seed = hashSeed(pid + id()), shares = splitPacket(q.toAnimals, n, b.split === 'equal' ? 'equal' : 'lucky', rng(seed));
-  const d = { kind: drop ? 'drop' : 'gift', from: cleanText(b.from, 24) || 'A friend', pet: cleanText(b.pet, 18), msg: cleanText(b.msg, 90), occasion: b.occasion, pic: !!st, stick: st ? stick(b.stick || {}) : null, sponsor: drop ? cleanText(b.sponsor, 28) || 'A sponsor' : null, parent: b.parent ? String(b.parent).slice(0, 12) : null, own, pilot: !drop && (b.pilot === true || !!up?.pilot), q, n, split: b.split === 'equal' ? 'equal' : 'lucky', amounts: shares, at: ctx.now, ends: ctx.now + LIMITS.hours * 36e5, swept: false };
+  const d = { kind: drop ? 'drop' : 'gift', from: cleanText(b.from, 24) || 'A friend', pet: cleanText(b.pet, 18), msg: cleanText(b.msg, 90), occasion: b.occasion, pic: !!st, stick: st ? stick(b.stick || {}) : null, sponsor: drop ? cleanText(b.sponsor, 28) || 'A sponsor' : null, parent: par, own, pilot: !drop && (b.pilot === true || !!up?.pilot), q, n, split: b.split === 'equal' ? 'equal' : 'lucky', amounts: shares, at: ctx.now, ends: ctx.now + LIMITS.hours * 36e5, swept: false };
   need(await S.put('packet', pid, d, null, d.kind), 409, 'Please try again.'); await S.settle([{ t: 'due', id: `${d.ends}:${pid}`, d: {} }, ...(st ? [{ t: 'pic', id: pid, d: { st } }] : [])], []);
   const rows = [{ key: `pay:${pid}`, from: 'payer:' + pid, to: 'packet:' + pid, sen: q.toAnimals, memo: `${d.from} filled a packet` }];
   if (q.toPlatform) rows.push({ key: `tip:${pid}`, from: 'payer:' + pid, to: 'platform', sen: q.toPlatform, memo: 'Share for running PetFinder.my' });

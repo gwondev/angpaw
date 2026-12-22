@@ -47,7 +47,7 @@ function Make({ parent, pilot }) {
 }
 /* ---------- share ---------- */
 const useSticker = p => (p?.sticker && p.stick ? { url: p.sticker, ...p.stick } : null);
-const linkTo = id => location.href.split('#')[0] + '#/p/' + id;
+const linkTo = id => (globalThis.__SITE__ || location.href.split('#')[0]) + '#/p/' + id;   // __SITE__ is set only while the demo video is filmed on a test server
 function QR({ text }) { const q = qrcode(0, 'M'); q.addData(text); q.make(); const n = q.getModuleCount(); let d = ''; for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) if (q.isDark(y, x)) d += `M${x} ${y}h1v1h-1z`; return <svg class="qr" viewBox={`-2 -2 ${n + 4} ${n + 4}`} role="img" aria-label="QR code for this packet"><rect x="-2" y="-2" width={n + 4} height={n + 4} fill="#fff" /><path d={d} fill="#143A31" /></svg>; }
 function Paper({ p, id, st }) { // two paper packets on one A4 page, drawn here on the device
   const [im, setIm] = useState(null), [got, setGot] = useState(null), [busy, setBusy] = useState(false), [err, setErr] = useState(null), sheet = useRef();

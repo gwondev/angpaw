@@ -7,7 +7,7 @@ async function boot() { let saved = null; try { saved = JSON.parse(localStorage.
 export async function ready() { if (mode) return mode; if (!globalThis.__LOCAL__) for (let i = 0; i < 4; i++) { try { const r = await fetch('api/animals'), json = (r.headers.get('content-type') || '').includes('json'); if (r.ok && json) return (mode = 'server'); if (!json) break; } catch {} await nap(400 * (i + 1)); } local = await boot(); return (mode = 'browser'); }
 export async function call(method, path, body, ctx) {
   await ready(); let r;
-  if (mode === 'browser') { r = await api(local, method, path, body, { trustMs: true, demo: true, ...ctx }); await new Promise(f => setTimeout(f, 60)); }
+  if (mode === 'browser') { r = await api(local, method, path, body, { trustMs: true, demo: true, sample: () => fetch('mochi.json').then(q => q.json()), ...ctx }); await new Promise(f => setTimeout(f, 60)); }
   else { let q; for (let i = 0; i < (safe(method, path) ? 3 : 1); i++) { q = null; if (i) await nap(500 * i); try { q = await fetch('api' + path, { method, headers: { 'content-type': 'application/json' }, body: method === 'GET' ? undefined : JSON.stringify(body || {}) }); if (q.status < 500) break; } catch {} } if (!q) throw new Error('No connection. Check your internet and try again.'); r = { status: q.status, body: await q.json().catch(() => ({ error: 'The server sent something we could not read. Please try again.' })) }; }
   if (r.status !== 200) throw new Error(r.body.error || 'That did not work. Please try again.'); return r.body;
 }

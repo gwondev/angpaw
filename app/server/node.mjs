@@ -15,7 +15,7 @@ export function serve(S, root, port = 8787) {
       if (u.pathname.startsWith('/api/')) {
         let raw = ''; for await (const c of req) { raw += c; if (raw.length > 400000) { res.writeHead(413).end('{"error":"Too large."}'); return; } }
         let body = {}; try { body = raw ? JSON.parse(raw) : {}; } catch { res.writeHead(400, { 'content-type': 'application/json' }).end('{"error":"That request was not readable."}'); return; }
-        const r = await api(S, req.method, u.pathname.slice(4), body, { ip: String(req.headers['cf-connecting-ip'] || req.socket.remoteAddress), demo: process.env.DEMO !== '0' }); res.writeHead(r.status, { 'content-type': 'application/json', 'cache-control': 'no-store', ...HEADERS }).end(JSON.stringify(r.body)); return;
+        const r = await api(S, req.method, u.pathname.slice(4), body, { ip: String(req.headers['cf-connecting-ip'] || req.socket.remoteAddress), demo: process.env.DEMO !== '0', sample: () => readFile(join(root, 'mochi.json')).then(JSON.parse) }); res.writeHead(r.status, { 'content-type': 'application/json', 'cache-control': 'no-store', ...HEADERS }).end(JSON.stringify(r.body)); return;
       }
       let f = normalize(join(root, decodeURIComponent(u.pathname))); if (!f.startsWith(root)) { res.writeHead(404).end(); return; } if (f.endsWith('/')) f += 'index.html';
       const data = await readFile(f).catch(() => readFile(join(root, 'index.html'))); res.writeHead(200, { 'content-type': TYPES[extname(f)] || TYPES['.html'], 'cache-control': /\.(wasm|paw|woff2|jpg)$/.test(f) ? 'public, max-age=604800' : 'no-cache', ...HEADERS }).end(data);
